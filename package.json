@@ -1,0 +1,26 @@
+{
+  "type": "module",
+  "scripts": {
+    "start": "tsx index.ts",
+    "dev": "nodemon --exec tsx index.ts"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "tsx": "^4.20.5",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express-session": "^1.18.2",
+    "uuid": "^13.0.0"
+  },
+  "name": "webdev-server",
+  "version": "1.0.0",
+  "private": true,
+  "devDependencies": {
+    "nodemon": "^3.1.10",
+    "typescript": "^5.9.3",
+    "@types/express": "^5.0.5",
+    "@types/express-session": "^1.18.2",
+    "@types/cors": "^2.8.19",
+    "@types/node": "^22"
+  }
+}
