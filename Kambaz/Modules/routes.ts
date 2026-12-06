@@ -1,29 +1,33 @@
 import ModulesDao from "./dao";
-export default function ModuleRoutes(app, db) {
-  const dao = ModulesDao(db);
-  const findModulesForCourse = (req, res) => {
-    const { courseId } = req.params;
-    res.json(dao.findModulesForCourse(courseId));
-  };
-  app.get("/api/courses/:courseId/modules", findModulesForCourse);
-  const createModuleForCourse = (req, res) => {
-    const { courseId } = req.params;
-    const module = { ...req.body, course: courseId };
-    const newModule = dao.createModule(module);
-    res.json(newModule);
-  };
-  app.post("/api/courses/:courseId/modules", createModuleForCourse);
-  const deleteModule = (req, res) => {
-    const { moduleId } = req.params;
-    dao.deleteModule(moduleId);
+import EnrollmentsDao from "../Enrollments/dao";
+import { route } from "../http";
+
+export default function ModuleRoutes(app) {
+  const dao = ModulesDao();
+  const enrollmentsDao = EnrollmentsDao();
+  app.get("/api/courses/:courseId/modules", route(async (req, res) => {
+    res.json(await dao.findModulesForCourse(req.params.courseId));
+  }));
+  app.post("/api/courses/:courseId/modules", route(async (req, res) => {
+    if (!(await enrollmentsDao.courseExists(req.params.courseId))) {
+      res.status(404).json({ message: "Course not found" });
+      return;
+    }
+    res.json(await dao.createModule({ ...req.body, course: req.params.courseId }));
+  }));
+  app.delete("/api/modules/:moduleId", route(async (req, res) => {
+    if (!(await dao.deleteModule(req.params.moduleId))) {
+      res.sendStatus(404);
+      return;
+    }
     res.sendStatus(200);
-  };
-  app.delete("/api/modules/:moduleId", deleteModule);
-  const updateModule = (req, res) => {
-    const { moduleId } = req.params;
-    const status = dao.updateModule(moduleId, req.body);
-    if (!status) return res.sendStatus(404);
-    res.json(status);
-  };
-  app.put("/api/modules/:moduleId", updateModule);
+  }));
+  app.put("/api/modules/:moduleId", route(async (req, res) => {
+    const module = await dao.updateModule(req.params.moduleId, req.body);
+    if (!module) {
+      res.sendStatus(404);
+      return;
+    }
+    res.json(module);
+  }));
 }

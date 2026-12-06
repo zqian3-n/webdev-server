@@ -1,24 +1,15 @@
-import { v4 as uuidv4 } from "uuid";
-export default function ModulesDao(db) {
-  function findModulesForCourse(courseId) {
-    const { modules } = db;
-    return modules.filter((module) => module.course === courseId);
-  }
-  function createModule(module) {
-    const newModule = { ...module, _id: uuidv4() };
-    db.modules = [...db.modules, newModule];
-    return newModule;
-  }
-  function deleteModule(moduleId) {
-    const { modules } = db;
-    db.modules = modules.filter((module) => module._id !== moduleId);
-  }
-  function updateModule(moduleId, moduleUpdates) {
-    const { modules } = db;
-    const module = modules.find((module) => module._id === moduleId);
-    if (!module) return;
-    Object.assign(module, moduleUpdates);
-    return module;
-  }
+import model from "./model";
+import { pickFields } from "../http";
+
+export default function ModulesDao() {
+  const findModulesForCourse = (courseId: string) => model.find({ course: courseId }).lean();
+  const createModule = (module) =>
+    model.create(pickFields(module, ["name", "description", "course", "lessons"]));
+  const deleteModule = (moduleId: string) => model.findByIdAndDelete(moduleId);
+  const updateModule = (moduleId: string, moduleUpdates) =>
+    model.findByIdAndUpdate(
+      moduleId, { $set: pickFields(moduleUpdates, ["name", "description", "lessons"]) },
+      { new: true, runValidators: true },
+    );
   return { findModulesForCourse, createModule, deleteModule, updateModule };
 }

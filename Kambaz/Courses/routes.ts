@@ -1,44 +1,58 @@
 import EnrollmentsDao from "../Enrollments/dao";
 import CoursesDao from "./dao";
-export default function CourseRoutes(app, db) {
-  const dao = CoursesDao(db);
-  const enrollmentsDao = EnrollmentsDao(db);
-  const findAllCourses = (req, res) => {
-    res.json(dao.findAllCourses());
-  };
-  const findCoursesForEnrolledUser = (req, res) => {
-    let { userId } = req.params;
-    if (userId === "current") {
-      const currentUser = req.session["currentUser"];
-      if (!currentUser) {
-        res.sendStatus(401);
-        return;
-      }
-      userId = currentUser._id;
+import { route } from "../http";
+
+export default function CourseRoutes(app) {
+  const dao = CoursesDao();
+  const enrollmentsDao = EnrollmentsDao();
+
+  app.get("/api/courses", route(async (req, res) => {
+    res.json(await dao.findAllCourses());
+  }));
+  app.get("/api/courses/:courseId", route(async (req, res) => {
+    const course = await dao.findCourseById(req.params.courseId);
+    if (!course) {
+      res.sendStatus(404);
+      return;
     }
-    res.json(dao.findCoursesForEnrolledUser(userId));
-  };
-  app.get("/api/courses", findAllCourses);
-  app.get("/api/users/:userId/courses", findCoursesForEnrolledUser);
-  const createCourse = (req, res) => {
-    const currentUser = req.session["currentUser"];
-    if (!currentUser) return res.sendStatus(401);
-    const newCourse = dao.createCourse(req.body);
-    enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
-    res.json(newCourse);
-  };
-  app.post("/api/users/current/courses", createCourse);
-  const deleteCourse = (req, res) => {
-    const { courseId } = req.params;
-    dao.deleteCourse(courseId);
+    res.json(course);
+  }));
+  app.get("/api/users/:userId/courses", route(async (req, res) => {
+    const userId = req.params.userId === "current"
+      ? req.session.currentUser?._id : req.params.userId;
+    if (!userId) {
+      res.sendStatus(401);
+      return;
+    }
+    res.json(await dao.findCoursesForEnrolledUser(userId));
+  }));
+  // The general course endpoint is also used by the standalone database lab.
+  app.post("/api/courses", route(async (req, res) => {
+    res.json(await dao.createCourse(req.body));
+  }));
+  app.post("/api/users/current/courses", route(async (req, res) => {
+    const currentUser = req.session.currentUser;
+    if (!currentUser || !(await enrollmentsDao.userExists(currentUser._id))) {
+      res.sendStatus(401);
+      return;
+    }
+    const course = await dao.createCourse(req.body);
+    await enrollmentsDao.enrollUserInCourse(currentUser._id, course._id);
+    res.json(course);
+  }));
+  app.put("/api/courses/:courseId", route(async (req, res) => {
+    const course = await dao.updateCourse(req.params.courseId, req.body);
+    if (!course) {
+      res.sendStatus(404);
+      return;
+    }
+    res.json(course);
+  }));
+  app.delete("/api/courses/:courseId", route(async (req, res) => {
+    if (!(await dao.deleteCourse(req.params.courseId))) {
+      res.sendStatus(404);
+      return;
+    }
     res.sendStatus(200);
-  };
-  app.delete("/api/courses/:courseId", deleteCourse);
-  const updateCourse = (req, res) => {
-    const { courseId } = req.params;
-    const status = dao.updateCourse(courseId, req.body);
-    if (!status) return res.sendStatus(404);
-    res.json(status);
-  };
-  app.put("/api/courses/:courseId", updateCourse);
+  }));
 }

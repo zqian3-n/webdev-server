@@ -1,27 +1,33 @@
 import AssignmentsDao from "./dao";
-export default function AssignmentRoutes(app, db) {
-  const dao = AssignmentsDao(db);
-  const findAssignmentsForCourse = (req, res) => {
-    res.json(dao.findAssignmentsForCourse(req.params.courseId));
-  };
-  const createAssignmentForCourse = (req, res) => {
-    const created = dao.createAssignment({
-      ...req.body,
-      course: req.params.courseId,
-    });
-    res.json(created);
-  };
-  const updateAssignment = (req, res) => {
-    const assignment = dao.updateAssignment(req.params.assignmentId, req.body);
-    if (!assignment) return res.sendStatus(404);
+import EnrollmentsDao from "../Enrollments/dao";
+import { route } from "../http";
+
+export default function AssignmentRoutes(app) {
+  const dao = AssignmentsDao();
+  const enrollmentsDao = EnrollmentsDao();
+  app.get("/api/courses/:courseId/assignments", route(async (req, res) => {
+    res.json(await dao.findAssignmentsForCourse(req.params.courseId));
+  }));
+  app.post("/api/courses/:courseId/assignments", route(async (req, res) => {
+    if (!(await enrollmentsDao.courseExists(req.params.courseId))) {
+      res.status(404).json({ message: "Course not found" });
+      return;
+    }
+    res.json(await dao.createAssignment({ ...req.body, course: req.params.courseId }));
+  }));
+  app.put("/api/assignments/:assignmentId", route(async (req, res) => {
+    const assignment = await dao.updateAssignment(req.params.assignmentId, req.body);
+    if (!assignment) {
+      res.sendStatus(404);
+      return;
+    }
     res.json(assignment);
-  };
-  const deleteAssignment = (req, res) => {
-    dao.deleteAssignment(req.params.assignmentId);
+  }));
+  app.delete("/api/assignments/:assignmentId", route(async (req, res) => {
+    if (!(await dao.deleteAssignment(req.params.assignmentId))) {
+      res.sendStatus(404);
+      return;
+    }
     res.sendStatus(200);
-  };
-  app.get("/api/courses/:courseId/assignments", findAssignmentsForCourse);
-  app.post("/api/courses/:courseId/assignments", createAssignmentForCourse);
-  app.put("/api/assignments/:assignmentId", updateAssignment);
-  app.delete("/api/assignments/:assignmentId", deleteAssignment);
+  }));
 }

@@ -1,25 +1,21 @@
-import { v4 as uuidv4 } from "uuid";
-export default function AssignmentsDao(db) {
-  const findAssignmentsForCourse = (courseId) =>
-    db.assignments.filter((assignment) => assignment.course === courseId);
-  const createAssignment = (assignment) => {
-    const created = { ...assignment, _id: uuidv4() };
-    db.assignments = [...db.assignments, created];
-    return created;
-  };
-  const updateAssignment = (assignmentId, updates) => {
-    const assignment = db.assignments.find((item) => item._id === assignmentId);
-    if (!assignment) return;
-    Object.assign(assignment, updates);
-    return assignment;
-  };
-  const deleteAssignment = (assignmentId) => {
-    db.assignments = db.assignments.filter((item) => item._id !== assignmentId);
-  };
-  return {
-    findAssignmentsForCourse,
-    createAssignment,
-    updateAssignment,
-    deleteAssignment,
-  };
+import model from "./model";
+import { pickFields } from "../http";
+
+const assignmentFields = [
+  "title", "description", "points", "due", "available", "availableUntil",
+  "group", "displayGradeAs", "submissionType", "textEntry", "websiteUrl",
+  "mediaRecordings", "studentAnnotation", "fileUploads", "assignTo",
+];
+
+export default function AssignmentsDao() {
+  const findAssignmentsForCourse = (courseId: string) => model.find({ course: courseId }).lean();
+  const createAssignment = (assignment) =>
+    model.create(pickFields(assignment, [...assignmentFields, "course"]));
+  const updateAssignment = (assignmentId: string, updates) =>
+    model.findByIdAndUpdate(
+      assignmentId, { $set: pickFields(updates, assignmentFields) },
+      { new: true, runValidators: true },
+    );
+  const deleteAssignment = (assignmentId: string) => model.findByIdAndDelete(assignmentId);
+  return { findAssignmentsForCourse, createAssignment, updateAssignment, deleteAssignment };
 }
