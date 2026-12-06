@@ -10,11 +10,22 @@ export default function UserRoutes(app) {
     typeof body.password === "string" && body.password.length > 0;
   const signedInUser = (req) =>
     req.session.currentUser?._id ? dao.findUserById(req.session.currentUser._id) : null;
-  const requireAdmin = async (req, res) => {
-    const user = await signedInUser(req);
-    if (user?.role === "ADMIN") return true;
-    res.sendStatus(user ? 403 : 401);
-    return false;
+  const profileFields = ["username", "password", "firstName", "lastName", "email", "dob"];
+  const createAccount = async (req, res, registerSelf: boolean) => {
+    if (!validCredentials(req.body)) {
+      res.status(400).json({ message: "Username and password are required" });
+      return;
+    }
+    if (await dao.findUserByUsername(req.body.username)) {
+      res.status(400).json({ message: "Username already in use" });
+      return;
+    }
+    const fields = registerSelf
+      ? { ...pickFields(req.body, profileFields), role: "STUDENT" }
+      : req.body;
+    const user = await dao.createUser(fields);
+    if (registerSelf) req.session.currentUser = user;
+    res.json(user);
   };
 
   app.post("/api/users/signin", route(async (req, res) => {
@@ -30,22 +41,7 @@ export default function UserRoutes(app) {
     req.session.currentUser = currentUser;
     res.json(currentUser);
   }));
-  app.post("/api/users/signup", route(async (req, res) => {
-    if (!validCredentials(req.body)) {
-      res.status(400).json({ message: "Username and password are required" });
-      return;
-    }
-    if (await dao.findUserByUsername(req.body.username)) {
-      res.status(400).json({ message: "Username already in use" });
-      return;
-    }
-    // Public signup retains the A5 default student role.
-    const user = await dao.createUser({
-      username: req.body.username, password: req.body.password, role: "STUDENT",
-    });
-    req.session.currentUser = user;
-    res.json(user);
-  }));
+  app.post("/api/users/signup", route((req, res) => createAccount(req, res, true)));
   app.post("/api/users/signout", route(async (req, res) => {
     await new Promise<void>((resolve, reject) =>
       req.session.destroy((error) => error ? reject(error) : resolve()),
@@ -79,16 +75,12 @@ export default function UserRoutes(app) {
     res.json(user);
   }));
   app.post("/api/users", route(async (req, res) => {
-    if (!(await requireAdmin(req, res))) return;
-    if (!validCredentials(req.body)) {
-      res.status(400).json({ message: "Username and password are required" });
+    const currentUser = await signedInUser(req);
+    if (currentUser && currentUser.role !== "ADMIN") {
+      res.sendStatus(403);
       return;
     }
-    if (await dao.findUserByUsername(req.body.username)) {
-      res.status(400).json({ message: "Username already in use" });
-      return;
-    }
-    res.json(await dao.createUser(req.body));
+    await createAccount(req, res, !currentUser);
   }));
   app.put("/api/users/:userId", route(async (req, res) => {
     const currentUser = await signedInUser(req);
@@ -102,9 +94,7 @@ export default function UserRoutes(app) {
       res.status(400).json({ message: "Invalid username or password" });
       return;
     }
-    const updates = currentUser.role === "ADMIN" ? req.body : pickFields(req.body, [
-      "username", "password", "firstName", "lastName", "email", "dob",
-    ]);
+    const updates = currentUser.role === "ADMIN" ? req.body : pickFields(req.body, profileFields);
     const user = await dao.updateUser(req.params.userId, updates);
     if (!user) {
       res.sendStatus(404);
@@ -129,7 +119,7 @@ export default function UserRoutes(app) {
       return;
     }
     if (req.session.currentUser?._id === deleted._id) req.session.currentUser = null;
-    res.sendStatus(200);
+    res.json(deleted);
   }));
   app.get("/api/courses/:courseId/users", route(async (req, res) => {
     res.json(await dao.findUsersForCourse(req.params.courseId));

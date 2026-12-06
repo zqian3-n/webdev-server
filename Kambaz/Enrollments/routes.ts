@@ -10,7 +10,11 @@ export default function EnrollmentRoutes(app) {
       return;
     }
     const enrollment = await dao.enrollUserInCourse(user._id, req.params.courseId);
-    res.sendStatus(enrollment ? 200 : 404);
+    if (!enrollment) {
+      res.sendStatus(404);
+      return;
+    }
+    res.json(enrollment);
   }));
   app.delete("/api/users/current/courses/:courseId", route(async (req, res) => {
     const user = req.session.currentUser;
@@ -18,8 +22,8 @@ export default function EnrollmentRoutes(app) {
       res.sendStatus(401);
       return;
     }
-    await dao.unenrollUserFromCourse(user._id, req.params.courseId);
-    res.sendStatus(200);
+    const result = await dao.unenrollUserFromCourse(user._id, req.params.courseId);
+    res.json(result);
   }));
   // Explicit IDs support the standalone database exercises.
   app.post("/api/users/:userId/courses/:courseId", route(async (req, res) => {
@@ -31,7 +35,7 @@ export default function EnrollmentRoutes(app) {
     res.json(enrollment);
   }));
   app.delete("/api/users/:userId/courses/:courseId", route(async (req, res) => {
-    await dao.unenrollUserFromCourse(req.params.userId, req.params.courseId);
-    res.sendStatus(200);
+    const result = await dao.unenrollUserFromCourse(req.params.userId, req.params.courseId);
+    res.json(result);
   }));
 }

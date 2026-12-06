@@ -41,6 +41,14 @@ if (production) {
 }
 app.use(session(sessionOptions));
 app.use(express.json());
+app.use("/api/users", (req, res, next) => {
+  if (req.method !== "GET" && req.method !== "OPTIONS") {
+    res.on("finish", () => {
+      console.info(req.method, req.route?.path || "/api/users", res.statusCode);
+    });
+  }
+  next();
+});
 
 Hello(app);
 Lab5(app);

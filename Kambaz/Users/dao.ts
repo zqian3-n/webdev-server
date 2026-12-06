@@ -19,9 +19,11 @@ export function publicUser(user) {
 export default function UsersDao() {
   const findAllUsers = (filters: { role?: string; name?: string } = {}) => {
     const query: Record<string, unknown> = {};
-    if (typeof filters.role === "string") query.role = filters.role;
-    if (typeof filters.name === "string") {
-      const pattern = filters.name.replace(/[.*+?^$()|[\]{}\\]/g, "\\$&");
+    const role = filters.role?.trim();
+    const name = filters.name?.trim();
+    if (role) query.role = role;
+    if (name) {
+      const pattern = name.replace(/[.*+?^$()|[\]{}\\]/g, "\\$&");
       query.$or = [
         { firstName: { $regex: pattern, $options: "i" } },
         { lastName: { $regex: pattern, $options: "i" } },
