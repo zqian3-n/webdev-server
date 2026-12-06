@@ -43,8 +43,21 @@ app.use(session(sessionOptions));
 app.use(express.json());
 app.use("/api/users", (req, res, next) => {
   if (req.method !== "GET" && req.method !== "OPTIONS") {
+    const accountRequest = {
+      sessionCookieReceived: /(?:^|;\s*)connect\.sid=/.test(req.headers.cookie || ""),
+      signedInAtStart: Boolean(req.session.currentUser?._id),
+      authorizationReceived: Boolean(req.headers.authorization),
+      passwordSupplied: typeof req.body?.password === "string" && req.body.password.length > 0,
+    };
     res.on("finish", () => {
-      console.info(req.method, req.route?.path || "/api/users", res.statusCode);
+      const path = req.route?.path || "/api/users";
+      if (res.statusCode === 401 || res.statusCode === 403) {
+        console.info(req.method, path, res.statusCode, JSON.stringify(accountRequest));
+      } else if (path === "/api/users/signup" || path === "/api/users/signin") {
+        console.info(req.method, path, res.statusCode, "setCookie", res.hasHeader("set-cookie"));
+      } else {
+        console.info(req.method, path, res.statusCode);
+      }
     });
   }
   next();
