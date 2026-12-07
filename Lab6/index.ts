@@ -12,12 +12,12 @@ function todoFields(body: Record<string, unknown>) {
   return fields;
 }
 
-export default function Lab6(app: Express) {
+export default function Lab6(app: Express, connectionConfigured = Boolean(process.env.DATABASE_CONNECTION_STRING)) {
   app.get("/lab6/status", (_req, res) => {
     res.json({
       mongo: mongoose.connection.readyState === 1,
       database: mongoose.connection.name,
-      note: process.env.DATABASE_CONNECTION_STRING
+      note: connectionConfigured
         ? "DATABASE_CONNECTION_STRING is configured."
         : "DATABASE_CONNECTION_STRING is not set.",
     });

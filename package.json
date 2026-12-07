@@ -2,6 +2,7 @@
   "type": "module",
   "scripts": {
     "start": "tsx index.ts",
+    "start:classroom": "tsx Classroom/index.ts",
     "dev": "nodemon --exec tsx index.ts",
     "typecheck": "tsc --noEmit",
     "seed": "tsx Kambaz/Database/seed.ts"

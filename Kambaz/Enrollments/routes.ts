@@ -1,8 +1,8 @@
 import EnrollmentsDao from "./dao";
 import { route } from "../http";
 
-export default function EnrollmentRoutes(app) {
-  const dao = EnrollmentsDao();
+export default function EnrollmentRoutes(app, directory?) {
+  const dao = EnrollmentsDao(directory);
   app.post("/api/users/current/courses/:courseId", route(async (req, res) => {
     const user = req.session.currentUser;
     if (!user) {

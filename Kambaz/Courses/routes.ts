@@ -2,9 +2,9 @@ import EnrollmentsDao from "../Enrollments/dao";
 import CoursesDao from "./dao";
 import { route } from "../http";
 
-export default function CourseRoutes(app) {
+export default function CourseRoutes(app, directory?) {
   const dao = CoursesDao();
-  const enrollmentsDao = EnrollmentsDao();
+  const enrollmentsDao = EnrollmentsDao(directory);
 
   app.get("/api/courses", route(async (req, res) => {
     res.json(await dao.findAllCourses());
